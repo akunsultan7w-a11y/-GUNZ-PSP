@@ -13,7 +13,8 @@ PSP_MAIN_THREAD_ATTR(THREAD_ATTR_USER | THREAD_ATTR_VFPU);
 #define SCR_WIDTH 480
 #define SCR_HEIGHT 272
 
-static unsigned int __attribute__((aligned(16))) list[262144];
+static unsigned int __attribute__((aligned(16)))
+list[262144];
 
 typedef struct {
     unsigned int color;
@@ -24,74 +25,102 @@ static float playerX = 0.0f;
 static float playerY = 0.0f;
 static float playerZ = 0.0f;
 static float velocityY = 0.0f;
+static float walkTime = 0.0f;
+static float moveAmount = 0.0f;
 static int onGround = 1;
 
 static Vertex cube[] = {
-    // Front
-    {0xFF5555FF,-0.5f,-0.5f, 0.5f},
-    {0xFF5555FF, 0.5f,-0.5f, 0.5f},
-    {0xFF5555FF, 0.5f, 0.5f, 0.5f},
-    {0xFF5555FF,-0.5f,-0.5f, 0.5f},
-    {0xFF5555FF, 0.5f, 0.5f, 0.5f},
-    {0xFF5555FF,-0.5f, 0.5f, 0.5f},
+    {0xFF5555FF,-0.5f,-0.5f,0.5f},
+    {0xFF5555FF,0.5f,-0.5f,0.5f},
+    {0xFF5555FF,0.5f,0.5f,0.5f},
+    {0xFF5555FF,-0.5f,-0.5f,0.5f},
+    {0xFF5555FF,0.5f,0.5f,0.5f},
+    {0xFF5555FF,-0.5f,0.5f,0.5f},
 
-    // Back
-    {0xFF5555FF, 0.5f,-0.5f,-0.5f},
+    {0xFF5555FF,0.5f,-0.5f,-0.5f},
     {0xFF5555FF,-0.5f,-0.5f,-0.5f},
-    {0xFF5555FF,-0.5f, 0.5f,-0.5f},
-    {0xFF5555FF, 0.5f,-0.5f,-0.5f},
-    {0xFF5555FF,-0.5f, 0.5f,-0.5f},
-    {0xFF5555FF, 0.5f, 0.5f,-0.5f},
+    {0xFF5555FF,-0.5f,0.5f,-0.5f},
+    {0xFF5555FF,0.5f,-0.5f,-0.5f},
+    {0xFF5555FF,-0.5f,0.5f,-0.5f},
+    {0xFF5555FF,0.5f,0.5f,-0.5f},
 
-    // Left
     {0xFF55AA55,-0.5f,-0.5f,-0.5f},
-    {0xFF55AA55,-0.5f,-0.5f, 0.5f},
-    {0xFF55AA55,-0.5f, 0.5f, 0.5f},
+    {0xFF55AA55,-0.5f,-0.5f,0.5f},
+    {0xFF55AA55,-0.5f,0.5f,0.5f},
     {0xFF55AA55,-0.5f,-0.5f,-0.5f},
-    {0xFF55AA55,-0.5f, 0.5f, 0.5f},
-    {0xFF55AA55,-0.5f, 0.5f,-0.5f},
+    {0xFF55AA55,-0.5f,0.5f,0.5f},
+    {0xFF55AA55,-0.5f,0.5f,-0.5f},
 
-    // Right
-    {0xFF55AA55,0.5f,-0.5f, 0.5f},
+    {0xFF55AA55,0.5f,-0.5f,0.5f},
     {0xFF55AA55,0.5f,-0.5f,-0.5f},
-    {0xFF55AA55,0.5f, 0.5f,-0.5f},
-    {0xFF55AA55,0.5f,-0.5f, 0.5f},
-    {0xFF55AA55,0.5f, 0.5f,-0.5f},
-    {0xFF55AA55,0.5f, 0.5f, 0.5f},
+    {0xFF55AA55,0.5f,0.5f,-0.5f},
+    {0xFF55AA55,0.5f,-0.5f,0.5f},
+    {0xFF55AA55,0.5f,0.5f,-0.5f},
+    {0xFF55AA55,0.5f,0.5f,0.5f},
 
-    // Top
-    {0xFFAAAAAA,-0.5f,0.5f, 0.5f},
-    {0xFFAAAAAA,0.5f,0.5f, 0.5f},
+    {0xFFAAAAAA,-0.5f,0.5f,0.5f},
+    {0xFFAAAAAA,0.5f,0.5f,0.5f},
     {0xFFAAAAAA,0.5f,0.5f,-0.5f},
-    {0xFFAAAAAA,-0.5f,0.5f, 0.5f},
+    {0xFFAAAAAA,-0.5f,0.5f,0.5f},
     {0xFFAAAAAA,0.5f,0.5f,-0.5f},
     {0xFFAAAAAA,-0.5f,0.5f,-0.5f},
 
-    // Bottom
     {0xFF777777,-0.5f,-0.5f,-0.5f},
     {0xFF777777,0.5f,-0.5f,-0.5f},
-    {0xFF777777,0.5f,-0.5f, 0.5f},
+    {0xFF777777,0.5f,-0.5f,0.5f},
     {0xFF777777,-0.5f,-0.5f,-0.5f},
-    {0xFF777777,0.5f,-0.5f, 0.5f},
-    {0xFF777777,-0.5f,-0.5f, 0.5f}
+    {0xFF777777,0.5f,-0.5f,0.5f},
+    {0xFF777777,-0.5f,-0.5f,0.5f}
 };
 
 void drawCube(float x, float y, float z,
               float sx, float sy, float sz) {
     sceGumPushMatrix();
+
     ScePspFVector3 pos = {x, y, z};
     ScePspFVector3 scale = {sx, sy, sz};
+
     sceGumTranslate(&pos);
     sceGumScale(&scale);
 
     sceGumDrawArray(
         GU_TRIANGLES,
-        GU_COLOR_8888 | GU_VERTEX_32BITF |
+        GU_VERTEX_32BITF | GU_COLOR_8888 |
         GU_TRANSFORM_3D,
         36, 0, cube
     );
 
     sceGumPopMatrix();
+}
+
+void drawCharacter(void) {
+    float swing = sinf(walkTime) * 0.35f * moveAmount;
+
+    // Body
+    drawCube(playerX, playerY + 1.15f,
+             playerZ, 0.55f, 0.85f, 0.35f);
+
+    // Head
+    drawCube(playerX, playerY + 1.85f,
+             playerZ, 0.38f, 0.38f, 0.38f);
+
+    // Arms
+    drawCube(playerX - 0.43f,
+             playerY + 1.15f + swing,
+             playerZ, 0.22f, 0.75f, 0.22f);
+
+    drawCube(playerX + 0.43f,
+             playerY + 1.15f - swing,
+             playerZ, 0.22f, 0.75f, 0.22f);
+
+    // Legs
+    drawCube(playerX - 0.17f,
+             playerY + 0.4f - swing,
+             playerZ, 0.23f, 0.75f, 0.25f);
+
+    drawCube(playerX + 0.17f,
+             playerY + 0.4f + swing,
+             playerZ, 0.23f, 0.75f, 0.25f);
 }
 
 int main(void) {
@@ -101,23 +130,29 @@ int main(void) {
     sceGuInit();
 
     sceGuStart(GU_DIRECT, list);
+
     sceGuDrawBuffer(GU_PSM_8888,
                     (void*)0, BUF_WIDTH);
+
     sceGuDispBuffer(SCR_WIDTH, SCR_HEIGHT,
                     (void*)0x88000, BUF_WIDTH);
+
     sceGuDepthBuffer((void*)0x110000, BUF_WIDTH);
 
     sceGuOffset(2048 - SCR_WIDTH / 2,
                 2048 - SCR_HEIGHT / 2);
+
     sceGuViewport(2048, 2048,
                   SCR_WIDTH, SCR_HEIGHT);
+
     sceGuDepthRange(65535, 0);
     sceGuScissor(0, 0, SCR_WIDTH, SCR_HEIGHT);
+
     sceGuEnable(GU_SCISSOR_TEST);
     sceGuEnable(GU_DEPTH_TEST);
     sceGuDepthFunc(GU_GEQUAL);
-    sceGuShadeModel(GU_SMOOTH);
     sceGuDisable(GU_CULL_FACE);
+
     sceGuFinish();
     sceGuSync(0, 0);
 
@@ -132,16 +167,32 @@ int main(void) {
         if (pad.Buttons & PSP_CTRL_START)
             break;
 
+        moveAmount = 0.0f;
+
         float speed = 0.07f;
 
-        if (pad.Buttons & PSP_CTRL_LEFT)
+        if (pad.Buttons & PSP_CTRL_LEFT) {
             playerX -= speed;
-        if (pad.Buttons & PSP_CTRL_RIGHT)
+            moveAmount = 1.0f;
+        }
+
+        if (pad.Buttons & PSP_CTRL_RIGHT) {
             playerX += speed;
-        if (pad.Buttons & PSP_CTRL_UP)
+            moveAmount = 1.0f;
+        }
+
+        if (pad.Buttons & PSP_CTRL_UP) {
             playerZ -= speed;
-        if (pad.Buttons & PSP_CTRL_DOWN)
+            moveAmount = 1.0f;
+        }
+
+        if (pad.Buttons & PSP_CTRL_DOWN) {
             playerZ += speed;
+            moveAmount = 1.0f;
+        }
+
+        if (moveAmount > 0.0f)
+            walkTime += 0.18f;
 
         if ((pad.Buttons & PSP_CTRL_CROSS) && onGround) {
             velocityY = 0.18f;
@@ -158,15 +209,20 @@ int main(void) {
         }
 
         sceGuStart(GU_DIRECT, list);
+
         sceGuClearColor(0xFF777777);
         sceGuClearDepth(0);
-        sceGuClear(GU_COLOR_BUFFER_BIT |
-                   GU_DEPTH_BUFFER_BIT);
+
+        sceGuClear(
+            GU_COLOR_BUFFER_BIT |
+            GU_DEPTH_BUFFER_BIT
+        );
 
         sceGumMatrixMode(GU_PROJECTION);
         sceGumLoadIdentity();
-        sceGumPerspective(60.0f,
-            16.0f / 9.0f, 0.5f, 100.0f);
+        sceGumPerspective(
+            60.0f, 16.0f / 9.0f, 0.5f, 100.0f
+        );
 
         sceGumMatrixMode(GU_VIEW);
         sceGumLoadIdentity();
@@ -174,10 +230,14 @@ int main(void) {
         ScePspFVector3 camera = {
             playerX, 3.0f, playerZ + 7.0f
         };
+
         ScePspFVector3 target = {
             playerX, 1.0f, playerZ
         };
-        ScePspFVector3 up = {0.0f, 1.0f, 0.0f};
+
+        ScePspFVector3 up = {
+            0.0f, 1.0f, 0.0f
+        };
 
         sceGumLookAt(&camera, &target, &up);
 
@@ -188,48 +248,28 @@ int main(void) {
         drawCube(0.0f, -0.25f, 0.0f,
                  30.0f, 0.5f, 30.0f);
 
-        // Parkour obstacles
+        // Buildings and obstacles
         drawCube(2.0f, 0.7f, -3.0f,
                  2.0f, 1.4f, 1.0f);
+
         drawCube(-3.0f, 1.0f, -5.0f,
                  2.0f, 2.0f, 1.0f);
+
         drawCube(0.0f, 1.5f, -9.0f,
                  3.0f, 3.0f, 1.0f);
 
-        // 3D Player Character
+        // Player
+        drawCharacter();
 
-// Body
-drawCube(playerX, playerY + 1.15f,
-         playerZ, 0.55f, 0.85f, 0.35f);
-
-// Head
-drawCube(playerX, playerY + 1.85f,
-         playerZ, 0.38f, 0.38f, 0.38f);
-
-// Left arm
-drawCube(playerX - 0.43f, playerY + 1.15f,
-         playerZ, 0.22f, 0.75f, 0.22f);
-
-// Right arm
-drawCube(playerX + 0.43f, playerY + 1.15f,
-         playerZ, 0.22f, 0.75f, 0.22f);
-
-// Left leg
-drawCube(playerX - 0.17f, playerY + 0.4f,
-         playerZ, 0.23f, 0.75f, 0.25f);
-
-// Right leg
-drawCube(playerX + 0.17f, playerY + 0.4f,
-         playerZ, 0.23f, 0.75f, 0.25f);
-        
         sceGuFinish();
         sceGuSync(0, 0);
+
         sceDisplayWaitVblankStart();
         sceGuSwapBuffers();
     }
 
     sceGuTerm();
     sceKernelExitGame();
+
     return 0;
 }
-
