@@ -14,19 +14,23 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Install PSP SDK
+      - name: Download PSP SDK
         run: |
-          sudo apt-get update
-          sudo apt-get install -y build-essential git wget tar
-          git clone --depth 1 https://github.com/pspdev/pspdev.git
-          cd pspdev
-          ./build-all.sh
+          wget https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz -O pspdev.tar.gz
+          mkdir pspdev-dist
+          tar -xzf pspdev.tar.gz -C pspdev-dist
+          PSP_CONFIG=$(find "$GITHUB_WORKSPACE/pspdev-dist" -type f -name psp-config | head -n 1)
+          if [ -z "$PSP_CONFIG" ]; then
+            echo "PSP SDK tidak ditemukan"
+            exit 1
+          fi
+          PSPDEV=$(dirname "$(dirname "$PSP_CONFIG")")
+          echo "PSPDEV=$PSPDEV" >> "$GITHUB_ENV"
+          echo "$PSPDEV/bin" >> "$GITHUB_PATH"
 
       - name: Build game
         run: |
-          export PSPDEV="$GITHUB_WORKSPACE/pspdev"
           export PSPSDK="$PSPDEV/psp/sdk"
-          export PATH="$PSPDEV/bin:$PATH"
           make
 
       - name: Upload EBOOT
