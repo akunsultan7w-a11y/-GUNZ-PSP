@@ -1,0 +1,37 @@
+
+name: Build GUNZ PSP
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install PSP SDK
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential git wget tar
+          git clone --depth 1 https://github.com/pspdev/pspdev.git
+          cd pspdev
+          ./build-all.sh
+
+      - name: Build game
+        run: |
+          export PSPDEV="$GITHUB_WORKSPACE/pspdev"
+          export PSPSDK="$PSPDEV/psp/sdk"
+          export PATH="$PSPDEV/bin:$PATH"
+          make
+
+      - name: Upload EBOOT
+        uses: actions/upload-artifact@v4
+        with:
+          name: GUNZ-PSP-EBOOT
+          path: EBOOT.PBP
+          
