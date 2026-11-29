@@ -196,10 +196,32 @@ int main(void) {
         drawCube(0.0f, 1.5f, -9.0f,
                  3.0f, 3.0f, 1.0f);
 
-        // Temporary player model
-        drawCube(playerX, playerY + 0.8f,
-                 playerZ, 0.7f, 1.6f, 0.5f);
+        // 3D Player Character
 
+// Body
+drawCube(playerX, playerY + 1.15f,
+         playerZ, 0.55f, 0.85f, 0.35f);
+
+// Head
+drawCube(playerX, playerY + 1.85f,
+         playerZ, 0.38f, 0.38f, 0.38f);
+
+// Left arm
+drawCube(playerX - 0.43f, playerY + 1.15f,
+         playerZ, 0.22f, 0.75f, 0.22f);
+
+// Right arm
+drawCube(playerX + 0.43f, playerY + 1.15f,
+         playerZ, 0.22f, 0.75f, 0.22f);
+
+// Left leg
+drawCube(playerX - 0.17f, playerY + 0.4f,
+         playerZ, 0.23f, 0.75f, 0.25f);
+
+// Right leg
+drawCube(playerX + 0.17f, playerY + 0.4f,
+         playerZ, 0.23f, 0.75f, 0.25f);
+        
         sceGuFinish();
         sceGuSync(0, 0);
         sceDisplayWaitVblankStart();
